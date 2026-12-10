@@ -8,8 +8,10 @@ use {
     mpl_core_program::{error::MplCoreError, state::Key, ID as MPL_CORE_ID},
     num_traits::FromPrimitive,
     solana_account::Account,
-    solana_program::{instruction::InstructionError, program_error::ProgramError, pubkey::Pubkey},
+    solana_program::{program_error::ProgramError, pubkey::Pubkey},
 };
+// Mollusk 0.17 reports errors with solana-instruction-error 3's InstructionError, not solana-program's.
+use solana_instruction_error::InstructionError;
 
 /// Describes a program result, decoding `Custom` codes into `MplCoreError`
 /// names where possible.

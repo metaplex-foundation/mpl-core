@@ -6,9 +6,12 @@ use mpl_core::{
     },
     Asset, Collection,
 };
+use solana_keypair::Keypair;
+use solana_program::pubkey::Pubkey;
 use solana_program_test::{BanksClientError, ProgramTest, ProgramTestContext};
-use solana_sdk::{pubkey::Pubkey, signature::Keypair, signer::Signer, transaction::Transaction};
+use solana_signer::Signer;
 use solana_system_interface::{instruction as system_instruction, program as system_program};
+use solana_transaction::Transaction;
 
 pub fn program_test() -> ProgramTest {
     ProgramTest::new("mpl_core_program", mpl_core::ID, None)
@@ -400,9 +403,9 @@ macro_rules! assert_custom_instruction_error {
     ($ix:expr, $error:expr, $matcher:pat) => {
         match $error {
             solana_program_test::BanksClientError::TransactionError(
-                solana_sdk::transaction::TransactionError::InstructionError(
+                solana_transaction_error::TransactionError::InstructionError(
                     $ix,
-                    solana_sdk::instruction::InstructionError::Custom(x),
+                    solana_instruction_error::InstructionError::Custom(x),
                 ),
             ) => match num_traits::FromPrimitive::from_i32(x as i32) {
                 Some($matcher) => assert!(true),

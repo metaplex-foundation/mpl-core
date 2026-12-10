@@ -25,13 +25,11 @@ use {
         state::{Authority, Key, UpdateAuthority},
     },
     solana_account::Account,
-    solana_program::{
-        instruction::{Instruction, InstructionError},
-        program_error::ProgramError,
-        pubkey::Pubkey,
-    },
+    solana_program::{instruction::Instruction, program_error::ProgramError, pubkey::Pubkey},
     solana_system_interface::program as system_program,
 };
+// Mollusk 0.17 reports errors with solana-instruction-error 3's InstructionError, not solana-program's.
+use solana_instruction_error::InstructionError;
 
 /// A fake program ID representing an attacker's program.
 const FAKE_PROGRAM_ID: Pubkey = Pubkey::new_from_array([0xAA; 32]);
