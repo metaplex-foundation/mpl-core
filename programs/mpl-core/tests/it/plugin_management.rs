@@ -23,11 +23,13 @@ use {
     },
     solana_account::Account,
     solana_program::{
-        instruction::{AccountMeta, Instruction, InstructionError},
+        instruction::{AccountMeta, Instruction},
         program_error::ProgramError,
         pubkey::Pubkey,
     },
 };
+// Mollusk 0.17 reports errors with solana-instruction-error 3's InstructionError, not solana-program's.
+use solana_instruction_error::InstructionError;
 
 // ---------------------------------------------------------------------------
 // Plugin values used throughout

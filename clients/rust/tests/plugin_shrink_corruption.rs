@@ -19,9 +19,11 @@ use mpl_core::{
 };
 pub use setup::*;
 
+use solana_keypair::Keypair;
 use solana_program::account_info::AccountInfo;
 use solana_program_test::tokio;
-use solana_sdk::{signature::Keypair, signer::Signer, transaction::Transaction};
+use solana_signer::Signer;
+use solana_transaction::Transaction;
 
 // ============================================================================
 // Test 1: WriteExternalPluginAdapterDataV1 — regression test for shrinking the

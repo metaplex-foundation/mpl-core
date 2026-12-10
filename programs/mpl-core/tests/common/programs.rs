@@ -21,10 +21,14 @@ use {
     },
     mpl_core_program::ID as MPL_CORE_ID,
     solana_account::Account,
-    solana_program::{instruction::InstructionError, pubkey::Pubkey},
-    solana_program_runtime::declare_process_instruction,
+    solana_program::pubkey::Pubkey,
+    solana_program_runtime::{
+        declare_process_instruction, solana_sbpf::program::BuiltinFunctionDefinition,
+    },
     std::cell::RefCell,
 };
+// Mollusk 0.17 reports errors with solana-instruction-error 3's InstructionError, not solana-program's.
+use solana_instruction_error::InstructionError;
 
 pub use mpl_core_program::SPL_NOOP_ID;
 
@@ -104,7 +108,7 @@ pub fn noop_builtin() -> Builtin {
     Builtin {
         program_id: SPL_NOOP_ID,
         name: SPL_NOOP_NAME,
-        entrypoint: NoopEntrypoint::vm,
+        register_fn: <NoopEntrypoint as BuiltinFunctionDefinition<_>>::register,
     }
 }
 
@@ -113,7 +117,7 @@ pub fn recorder_builtin() -> Builtin {
     Builtin {
         program_id: RECORDER_ID,
         name: RECORDER_NAME,
-        entrypoint: RecorderEntrypoint::vm,
+        register_fn: <RecorderEntrypoint as BuiltinFunctionDefinition<_>>::register,
     }
 }
 

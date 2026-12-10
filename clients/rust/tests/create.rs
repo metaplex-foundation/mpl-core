@@ -5,8 +5,10 @@ use mpl_core::types::{
 };
 pub use setup::*;
 
+use solana_keypair::Keypair;
+use solana_native_token::LAMPORTS_PER_SOL;
 use solana_program_test::tokio;
-use solana_sdk::{native_token::LAMPORTS_PER_SOL, signature::Keypair, signer::Signer};
+use solana_signer::Signer;
 
 #[tokio::test]
 async fn create_asset_in_account_state() {

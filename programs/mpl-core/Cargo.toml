@@ -28,19 +28,30 @@ mpl-agent-identity = "0.3.0"
 mpl-agent-tools = "0.3.0"
 
 [dev-dependencies]
-mollusk-svm = "0.11.0"
+mollusk-svm = "0.17"
 # Generated instruction builders and account deserializers for the Mollusk
 # tests. The client does not depend on this crate, so there is no cycle, and
 # dev-dependencies are not transitive.
 mpl-core = { path = "../../clients/rust" }
-solana-account = "3.0.0"
-solana-sdk = "3.0.0"
+solana-account = "^5.0"
+# Mollusk 0.17 reports errors with this InstructionError, not with the one
+# `solana-program` 3 re-exports. (Not `solana-sdk` 5: it turns on
+# `solana-account/bincode`, which breaks `solana-runtime` 4.4.2 when the
+# workspace is built together with the client's program-test tests.)
+solana-instruction-error = "3.1"
 # Used by `tests/common` to run the program natively under Mollusk so that
 # `cargo llvm-cov` can measure the code exercised by the Mollusk tests.
-solana-program-runtime = "3.1"
-solana-svm-timings = "3.1"
+solana-program-runtime = "~4.4"
 solana-sysvar = "3.1"
 
 [lints.rust]
 # `cargo llvm-cov` sets `cfg(coverage)`; tell rustc's check-cfg it is expected.
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(coverage)', 'cfg(coverage_nightly)'] }
+
+[lints.clippy]
+# Lints the clippy that ships with Rust 1.98 (needed by the Agave 4.4 test
+# crates) reports in program code that the 1.89 clippy did not. Allowed rather
+# than fixed so the SBPFv3 migration changes no program code.
+for_kv_map = "allow"
+unnecessary_unwrap = "allow"
+useless_vec = "allow"

@@ -480,7 +480,7 @@ fn create_group_rejects_vector_full_at_creation() {
         } else {
             assert_instruction_err(
                 &result,
-                solana_program::instruction::InstructionError::ProgramFailedToComplete,
+                solana_instruction_error::InstructionError::ProgramFailedToComplete,
             );
         }
     }
@@ -955,7 +955,7 @@ fn link_target_without_plugin_metadata_panics_instead_of_rejecting() {
             vec![rel(RelationshipKind::Collection, collection)],
             &[writable(collection)],
         )),
-        solana_program::instruction::InstructionError::ProgramFailedToComplete,
+        solana_instruction_error::InstructionError::ProgramFailedToComplete,
     );
 
     // The same for a bare asset.
@@ -971,7 +971,7 @@ fn link_target_without_plugin_metadata_panics_instead_of_rejecting() {
             vec![rel(RelationshipKind::Asset, asset)],
             &[writable(asset)],
         )),
-        solana_program::instruction::InstructionError::ProgramFailedToComplete,
+        solana_instruction_error::InstructionError::ProgramFailedToComplete,
     );
 
     // An empty plugin header and registry (the state after every plugin was
