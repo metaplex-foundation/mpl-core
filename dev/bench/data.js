@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796370799887,
+  "lastUpdate": 1797358981246,
   "repoUrl": "https://github.com/metaplex-foundation/mpl-core",
   "entries": {
     "Benchmark": [
@@ -12529,6 +12529,120 @@ window.BENCHMARK_DATA = {
           {
             "name": "CU: transfer an asset with plugins and empty collection",
             "value": 8997,
+            "unit": "Compute Units"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "90809591+blockiosaurus@users.noreply.github.com",
+            "name": "blockiosaurus",
+            "username": "blockiosaurus"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "cdfc0c7965d56710474a506b2d7da886acb4a6b7",
+          "message": "ci: build mpl-core as SBPFv3, move tests to Mollusk 0.17 and program-test 4.4 (#324)\n\nSIMD-0500 makes the runtime refuse to deploy or upgrade SBPF v0-v2\nprograms. It is active on devnet and activates on mainnet at epoch 1111.\n\n- Callers regenerated at actions v2.3.0: verified builds and deploys\n  refuse non-v3 ELFs. sbf_tools_version is dropped; the 4.4.2 CLI's\n  cargo-build-sbf builds v3.\n- .env: SOLANA_VERSION, DEPLOY_SOLANA_VERSION and\n  SOLANA_VERIFY_BUILD_VERSION 4.4.2; RUST_VERSION and rust-toolchain.toml\n  1.98.1 (Agave 4.4 crates need it).\n- Mollusk 0.11 cannot parse v3 ELFs (\"invalid file header\"); move to 0.17\n  with solana-program-runtime 4.4 (dev-dependencies). The native coverage\n  harness uses native_invoke_signed and the 4.4 builtin registration, and\n  Mollusk's new rent-exemption check is off to keep 0.11's behaviour.\n- solana-program-test 3.1 cannot load v3 either; move the Rust client\n  tests to 4.4 (agave-unstable-api). solana-sdk is replaced by its\n  component crates in both test crates: solana-sdk 5 enables\n  solana-account/bincode, which breaks solana-runtime 4.4.2.\n- New clippy lints on Rust 1.98 are allowed, not fixed, so no program\n  code changes.\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-15T13:19:40-05:00",
+          "tree_id": "29e74f1be793998f706733df0ddc4bba6f4d3e03",
+          "url": "https://github.com/metaplex-foundation/mpl-core/commit/cdfc0c7965d56710474a506b2d7da886acb4a6b7"
+        },
+        "date": 1797358980499,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CU: create a new, empty asset",
+            "value": 6951,
+            "unit": "Compute Units"
+          },
+          {
+            "name": "Space: create a new, empty asset",
+            "value": 91,
+            "unit": "Bytes"
+          },
+          {
+            "name": "CU: create a new, empty asset with empty collection",
+            "value": 15325,
+            "unit": "Compute Units"
+          },
+          {
+            "name": "Space: create a new, empty asset with empty collection",
+            "value": 91,
+            "unit": "Bytes"
+          },
+          {
+            "name": "CU: create a new asset with plugins",
+            "value": 24548,
+            "unit": "Compute Units"
+          },
+          {
+            "name": "Space: create a new asset with plugins",
+            "value": 194,
+            "unit": "Bytes"
+          },
+          {
+            "name": "CU: create a new asset with plugins and empty collection",
+            "value": 29406,
+            "unit": "Compute Units"
+          },
+          {
+            "name": "Space: create a new asset with plugins and empty collection",
+            "value": 194,
+            "unit": "Bytes"
+          },
+          {
+            "name": "CU: list an asset",
+            "value": 19135,
+            "unit": "Compute Units"
+          },
+          {
+            "name": "CU: sell an asset",
+            "value": 24451,
+            "unit": "Compute Units"
+          },
+          {
+            "name": "CU: list an asset with empty collection",
+            "value": 24143,
+            "unit": "Compute Units"
+          },
+          {
+            "name": "CU: sell an asset with empty collection",
+            "value": 32644,
+            "unit": "Compute Units"
+          },
+          {
+            "name": "CU: list an asset with collection royalties",
+            "value": 23573,
+            "unit": "Compute Units"
+          },
+          {
+            "name": "CU: sell an asset with collection royalties",
+            "value": 35372,
+            "unit": "Compute Units"
+          },
+          {
+            "name": "CU: transfer an empty asset",
+            "value": 3641,
+            "unit": "Compute Units"
+          },
+          {
+            "name": "CU: transfer an empty asset with empty collection",
+            "value": 5379,
+            "unit": "Compute Units"
+          },
+          {
+            "name": "CU: transfer an asset with plugins",
+            "value": 6858,
+            "unit": "Compute Units"
+          },
+          {
+            "name": "CU: transfer an asset with plugins and empty collection",
+            "value": 8596,
             "unit": "Compute Units"
           }
         ]
