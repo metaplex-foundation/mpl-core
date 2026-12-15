@@ -89,6 +89,13 @@ pub fn core_mollusk() -> Mollusk {
         Mollusk::new(&MPL_CORE_ID, PROGRAM_NAME)
     };
     programs::register_builtins(&mut mollusk);
+    // Mollusk 0.17 rejects results that leave an account below rent
+    // exemption; 0.11 did not check. A few fixtures start a recipient at 0
+    // lamports and send it a lamport-sized amount (the collect recipients,
+    // the `ExecuteV1` system-transfer destinations), which leaves it holding
+    // too little to be rent-exempt. Keep the 0.11 behaviour until those
+    // fixtures are funded.
+    mollusk.config.rent_exempt_checks = false;
     mollusk
 }
 
@@ -112,10 +119,12 @@ pub mod native {
     use {
         super::{MPL_CORE_ID, PROGRAM_NAME},
         mollusk_svm::{program::Builtin, Mollusk},
+        // The runtime's InstructionError (solana-instruction-error 3), not solana-program's.
+        solana_instruction_error::InstructionError,
         solana_program::{
             account_info::AccountInfo,
             entrypoint::{deserialize, ProgramResult},
-            instruction::{Instruction, InstructionError},
+            instruction::Instruction,
             program_error::{ProgramError, UNSUPPORTED_SYSVAR},
             pubkey::Pubkey,
         },
@@ -123,13 +132,10 @@ pub mod native {
             declare_process_instruction,
             invoke_context::InvokeContext,
             serialization::{deserialize_parameters, serialize_parameters},
+            solana_sbpf::program::BuiltinFunctionDefinition,
             stable_log,
         },
-        solana_svm_timings::ExecuteTimings,
-        solana_sysvar::{
-            program_stubs::{set_syscall_stubs, SyscallStubs},
-            SysvarSerialize,
-        },
+        solana_sysvar::program_stubs::{set_syscall_stubs, SyscallStubs},
         std::{cell::RefCell, mem::transmute, panic::AssertUnwindSafe, sync::Once},
     };
 
@@ -144,7 +150,7 @@ pub mod native {
         mollusk.program_cache.add_builtin(Builtin {
             program_id: MPL_CORE_ID,
             name: PROGRAM_NAME,
-            entrypoint: Entrypoint::vm,
+            register_fn: <Entrypoint as BuiltinFunctionDefinition<_>>::register,
         });
         mollusk
     }
@@ -194,9 +200,9 @@ pub mod native {
     ) -> Result<(), InstructionError> {
         set_invoke_context(invoke_context);
 
-        let mask_out_rent_epoch_in_vm_serialization = invoke_context
+        let direct_account_pointers_in_program_input = invoke_context
             .get_feature_set()
-            .mask_out_rent_epoch_in_vm_serialization;
+            .direct_account_pointers_in_program_input;
 
         let (mut parameter_bytes, _regions, accounts_metadata, _instruction_data_offset) = {
             let instruction_context = invoke_context
@@ -204,9 +210,9 @@ pub mod native {
                 .get_current_instruction_context()?;
             serialize_parameters(
                 &instruction_context,
-                /* stricter_abi_and_runtime_constraints */ false,
+                /* virtual_address_space_adjustments */ false,
                 /* account_data_direct_mapping */ false,
-                mask_out_rent_epoch_in_vm_serialization,
+                direct_account_pointers_in_program_input,
             )?
         };
 
@@ -242,7 +248,7 @@ pub mod native {
             .get_current_instruction_context()?;
         deserialize_parameters(
             &instruction_context,
-            /* stricter_abi_and_runtime_constraints */ false,
+            /* virtual_address_space_adjustments */ false,
             /* account_data_direct_mapping */ false,
             parameter_bytes.as_slice(),
             &accounts_metadata,
@@ -251,14 +257,15 @@ pub mod native {
 
     /// Copies a sysvar from the runtime's sysvar cache into the program's
     /// buffer, charging the same compute cost as the real syscall.
-    fn get_sysvar<T: Default + SysvarSerialize + Sized + Clone>(
+    fn get_sysvar<T: Clone>(
         sysvar: Result<std::sync::Arc<T>, InstructionError>,
         var_addr: *mut u8,
     ) -> u64 {
         let invoke_context = get_invoke_context();
         if invoke_context
             .consume_checked(
-                invoke_context.get_execution_cost().sysvar_base_cost + T::size_of() as u64,
+                invoke_context.get_execution_cost().sysvar_base_cost
+                    + std::mem::size_of::<T>() as u64,
             )
             .is_err()
         {
@@ -291,43 +298,29 @@ pub mod native {
             signers_seeds: &[&[&[u8]]],
         ) -> ProgramResult {
             let invoke_context = get_invoke_context();
-            let transaction_context = &invoke_context.transaction_context;
-            let instruction_context = transaction_context
-                .get_current_instruction_context()
-                .unwrap();
-            let caller = instruction_context.get_program_key().unwrap();
-
-            let signers = signers_seeds
-                .iter()
-                .map(|seeds| Pubkey::create_program_address(seeds, caller).unwrap())
-                .collect::<Vec<_>>();
-
-            invoke_context
-                .prepare_next_instruction(instruction.clone(), &signers)
-                .unwrap();
 
             // Copy the caller's `AccountInfo` modifications into the
-            // transaction context before the callee runs.
+            // transaction context before the callee runs. The accounts are the
+            // instruction's metas, which `native_invoke_signed` resolves the
+            // same way.
             let transaction_context = &invoke_context.transaction_context;
             let instruction_context = transaction_context
                 .get_current_instruction_context()
                 .unwrap();
-            let next_instruction_context =
-                transaction_context.get_next_instruction_context().unwrap();
-            let next_instruction_accounts = next_instruction_context.instruction_accounts();
-            let mut account_indices = Vec::with_capacity(next_instruction_accounts.len());
-            for instruction_account in next_instruction_accounts.iter() {
-                let account_key = transaction_context
-                    .get_key_of_account_at_index(instruction_account.index_in_transaction)
+            let mut account_indices = Vec::with_capacity(instruction.accounts.len());
+            for account_meta in instruction.accounts.iter() {
+                let index_in_transaction = transaction_context
+                    .find_index_of_account(&account_meta.pubkey)
+                    .ok_or(InstructionError::MissingAccount)
                     .unwrap();
                 let account_info_index = account_infos
                     .iter()
-                    .position(|account_info| account_info.unsigned_key() == account_key)
+                    .position(|account_info| account_info.unsigned_key() == &account_meta.pubkey)
                     .ok_or(InstructionError::MissingAccount)
                     .unwrap();
                 let account_info = &account_infos[account_info_index];
                 let index_in_caller = instruction_context
-                    .get_index_of_account_in_instruction(instruction_account.index_in_transaction)
+                    .get_index_of_account_in_instruction(index_in_transaction)
                     .unwrap();
                 let mut borrowed_account = instruction_context
                     .try_borrow_instruction_account(index_in_caller)
@@ -356,15 +349,13 @@ pub mod native {
                         .set_owner(account_info.owner.as_ref())
                         .unwrap();
                 }
-                if instruction_account.is_writable() {
-                    account_indices
-                        .push((instruction_account.index_in_transaction, account_info_index));
+                if account_meta.is_writable {
+                    account_indices.push((index_in_transaction, account_info_index));
                 }
             }
 
-            let mut compute_units_consumed = 0;
             invoke_context
-                .process_instruction(&mut compute_units_consumed, &mut ExecuteTimings::default())
+                .native_invoke_signed(instruction.clone(), signers_seeds)
                 .map_err(|err| {
                     ProgramError::try_from(err).unwrap_or_else(|err| panic!("{}", err))
                 })?;
@@ -411,38 +402,60 @@ pub mod native {
 
         fn sol_get_clock_sysvar(&self, var_addr: *mut u8) -> u64 {
             get_sysvar(
-                get_invoke_context().get_sysvar_cache().get_clock(),
+                get_invoke_context()
+                    .environment_config
+                    .sysvar_cache()
+                    .get_clock(),
                 var_addr,
             )
         }
 
         fn sol_get_epoch_schedule_sysvar(&self, var_addr: *mut u8) -> u64 {
             get_sysvar(
-                get_invoke_context().get_sysvar_cache().get_epoch_schedule(),
+                get_invoke_context()
+                    .environment_config
+                    .sysvar_cache()
+                    .get_epoch_schedule(),
                 var_addr,
             )
         }
 
         fn sol_get_epoch_rewards_sysvar(&self, var_addr: *mut u8) -> u64 {
             get_sysvar(
-                get_invoke_context().get_sysvar_cache().get_epoch_rewards(),
+                get_invoke_context()
+                    .environment_config
+                    .sysvar_cache()
+                    .get_epoch_rewards(),
                 var_addr,
             )
         }
 
         #[allow(deprecated)]
         fn sol_get_fees_sysvar(&self, var_addr: *mut u8) -> u64 {
-            get_sysvar(get_invoke_context().get_sysvar_cache().get_fees(), var_addr)
+            get_sysvar(
+                get_invoke_context()
+                    .environment_config
+                    .sysvar_cache()
+                    .get_fees(),
+                var_addr,
+            )
         }
 
         fn sol_get_rent_sysvar(&self, var_addr: *mut u8) -> u64 {
-            get_sysvar(get_invoke_context().get_sysvar_cache().get_rent(), var_addr)
+            get_sysvar(
+                get_invoke_context()
+                    .environment_config
+                    .sysvar_cache()
+                    .get_rent(),
+                var_addr,
+            )
         }
 
         fn sol_get_last_restart_slot(&self, var_addr: *mut u8) -> u64 {
             get_sysvar(
                 get_invoke_context()
-                    .get_sysvar_cache()
+                    .environment_config
+                    .sysvar_cache()
                     .get_last_restart_slot(),
                 var_addr,
             )

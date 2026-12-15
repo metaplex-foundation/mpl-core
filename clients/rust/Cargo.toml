@@ -48,6 +48,15 @@ kaigan = { version = "0.5.0", features = ["serde"], optional = false }
 
 [dev-dependencies]
 assert_matches = "1.5.0"
-solana-program-test = "3.0.0"
-solana-sdk = "3.0.0"
+# Agave 4 gates the crate behind `agave-unstable-api`.
+solana-program-test = { version = "~4.4", features = ["agave-unstable-api"] }
+# The pieces of the SDK the tests use, at the versions solana-program-test 4.4
+# uses. Not `solana-sdk` 5: it turns on `solana-account/bincode`, and with that
+# feature `solana-runtime` 4.4.2 (under program-test) does not compile.
+solana-instruction-error = "3.1"
+solana-keypair = "4.0"
+solana-native-token = "3.0"
+solana-signer = "4.0"
+solana-transaction = "5.0"
+solana-transaction-error = "4.0"
 solana-system-interface = { version = "2.0.0", features = ["bincode"] }

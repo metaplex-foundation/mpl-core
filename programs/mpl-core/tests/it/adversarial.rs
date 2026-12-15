@@ -21,13 +21,11 @@ use {
         state::{Authority, DataBlob, Key, UpdateAuthority},
     },
     solana_account::Account,
-    solana_program::{
-        instruction::{AccountMeta, InstructionError},
-        program_error::ProgramError,
-        pubkey::Pubkey,
-    },
+    solana_program::{instruction::AccountMeta, program_error::ProgramError, pubkey::Pubkey},
     solana_system_interface::error::SystemError,
 };
+// Mollusk 0.17 reports errors with solana-instruction-error 3's InstructionError, not solana-program's.
+use solana_instruction_error::InstructionError;
 
 /// `ProgramFailedToComplete` is how a panic inside the program surfaces.
 const ABORTED: InstructionError = InstructionError::ProgramFailedToComplete;

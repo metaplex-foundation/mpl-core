@@ -3,8 +3,10 @@ pub mod setup;
 use mpl_core::types::{Creator, Plugin, PluginAuthority, PluginAuthorityPair, Royalties, RuleSet};
 pub use setup::*;
 
+use solana_keypair::Keypair;
+use solana_native_token::LAMPORTS_PER_SOL;
 use solana_program_test::tokio;
-use solana_sdk::{native_token::LAMPORTS_PER_SOL, signature::Keypair, signer::Signer};
+use solana_signer::Signer;
 
 #[tokio::test]
 async fn test_create_collection() {

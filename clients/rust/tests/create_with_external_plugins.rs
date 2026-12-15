@@ -21,12 +21,13 @@ use mpl_core::{
 
 pub use setup::*;
 
+use solana_keypair::Keypair;
+use solana_program::account_info::AccountInfo;
 use solana_program::pubkey;
+use solana_program::pubkey::Pubkey;
 use solana_program_test::tokio;
-use solana_sdk::{
-    account_info::AccountInfo, pubkey::Pubkey, signature::Keypair, signer::Signer,
-    transaction::Transaction,
-};
+use solana_signer::Signer;
+use solana_transaction::Transaction;
 
 #[tokio::test]
 #[ignore]
