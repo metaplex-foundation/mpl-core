@@ -35,7 +35,7 @@ concurrency:
 jobs:
   upload:
     name: IDL
-    uses: metaplex-foundation/actions/.github/workflows/upload-idl.yml@f391c1325ab99e9485893be064ae3c11acf2393a # v2.3.1
+    uses: metaplex-foundation/actions/.github/workflows/upload-idl.yml@35c8aa9d5725769e049e73ad7270961fc5eff934 # v2.3.2
     permissions:
       contents: read
     secrets:
